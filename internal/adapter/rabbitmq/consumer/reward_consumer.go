@@ -1,0 +1,86 @@
+package consumer
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/rabbitmq/amqp091-go"
+)
+
+// Consumer - структура подписчика
+type Consumer struct {
+	conn         *amqp091.Connection
+	channel      *amqp091.Channel
+	queue        string
+	BlockMessage string // Полученные данные блока из очереди
+}
+
+// NewConsumer - создание нового подписчика
+func NewConsumer(urls, queueName string) (*Consumer, error) {
+	rabbitURLs := strings.Split(urls, ",")
+
+	conn, err := connectRabbitMQ(rabbitURLs)
+	if err != nil {
+		return nil, err
+	}
+
+	// Создание канала
+	ch, err := conn.Channel()
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("не удалось открыть канал: %v", err)
+	}
+
+	return &Consumer{
+		conn:    conn,
+		channel: ch,
+		queue:   queueName,
+	}, nil
+}
+
+func connectRabbitMQ(urls []string) (*amqp091.Connection, error) {
+	for _, url := range urls {
+		conn, err := amqp091.Dial(url)
+		if err == nil {
+			return conn, nil
+		}
+	}
+
+	return nil, fmt.Errorf("cluster connection error")
+}
+
+// ConsumeMessages - функция для подписки и обработки сообщений
+func (c *Consumer) ConsumeMessages(handler func(msg string)) error {
+	// Подписка на очередь
+	msgs, err := c.channel.Consume(
+		c.queue,
+		"",
+		true,  // Auto-ack (авто-подтверждение)
+		false, // Exclusive
+		false, // No-local
+		false, // No-wait
+		nil,   // Arguments
+	)
+	if err != nil {
+		return fmt.Errorf("ошибка при подписке на очередь: %v", err)
+	}
+
+	// Обработка сообщений в горутине
+	go func() {
+		for msg := range msgs {
+			handler(string(msg.Body))
+		}
+	}()
+
+	return nil
+}
+
+// Close - закрытие соединения с RabbitMQ
+func (c *Consumer) Close() {
+	if c.channel != nil {
+		c.channel.Close()
+	}
+	if c.conn != nil {
+		c.conn.Close()
+	}
+}

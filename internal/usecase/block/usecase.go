@@ -1,4 +1,4 @@
-package share
+package block
 
 import (
 	"context"
@@ -6,15 +6,15 @@ import (
 	"github.com/dnsoftware/mpm-miners-rewards/internal/entity"
 )
 
-// MinerStorage сохранение/получение данных майнеров (кошельков) и воркеров в справочники в хранилище (Postgresql или кэш (ristretto))
+// MinerStorage получение данных майнеров (кошельков) и воркеров из удаленных справочников по gRPC
 type MinerStorage interface {
-	CreateWallet(ctx context.Context, wallet entity.Wallet) (int64, error)
-	CreateWorker(ctx context.Context, worker entity.Worker) (int64, error)
+	//CreateWallet(ctx context.Context, wallet entity.Wallet) (int64, error)
+	//CreateWorker(ctx context.Context, worker entity.Worker) (int64, error)
 	GetWalletIDByName(ctx context.Context, wallet string, coinID int64, rewardMethod string) (int64, error) // 0 - если не найден
 	GetWorkerIDByName(ctx context.Context, worker string, coinID int64, rewardMethod string) (int64, error) // 0 - если не найден
 }
 
-// CoinStorage работа с данными о монете из хранилища  (Postgresql или кэш (ristretto))
+// CoinStorage работа с данными о монете из хранилища gRPC
 // Метода сохранения в базу нет, потому что подразумевается что база уже заполнена
 type CoinStorage interface {
 	// GetCoinIDByName получение кода монеты в базе по буквенному коду (ALPH, KAS и т.д.), если не найдено - возвращаем ошибку
@@ -42,7 +42,7 @@ type RewardUseCase struct {
 	coinCache    CoinCache    // кэш в оперативной памяти для монет
 }
 
-func NewShareUseCase(m MinerStorage, c CoinStorage, mc MinerCache, cc CoinCache) *RewardUseCase {
+func NewRewardUseCase(m MinerStorage, c CoinStorage, mc MinerCache, cc CoinCache) *RewardUseCase {
 	return &RewardUseCase{
 		minerStorage: m,
 		coinStorage:  c,

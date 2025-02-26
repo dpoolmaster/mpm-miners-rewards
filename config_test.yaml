@@ -1,0 +1,27 @@
+application:
+  app_name: "Miners rewards"
+  app_version: "0.1.0"
+  dependencies:     # Зависимости от других микросервисов (будет ожидать их запуска, отслеживание через Service Discovery)
+    - "mpm_shares_processor:grpc"
+
+api_base_urls:  # базовые URLs для API текушего микросервиса
+  grpc: 127.0.0.1:7880
+
+grpc: # Адреса внешних связанных служб gRPC
+  coin_target: 127.0.0.1:7878
+  miner_target: 127.0.0.1:7878
+
+auth:
+  jwt_service_name: "minersrewards"
+  jwt_secret: "jwtsecret"
+  jwt_valid_services:
+    - "normalizer"
+
+otel:
+  endpoint: "localhost:4317"
+  batch_timeout: 1   # таймоут отправки телеметрических пакетов в секундах
+  max_export_batch_size: 100 # максимальное кол-во сообщений в пакете
+  max_queue_size: 500 # Максимум спанов в очереди
+
+postgresql:
+  dsn: "postgres://p1pool:Rextra516255@127.0.0.1:54321/mpmreward?sslmode=disable"

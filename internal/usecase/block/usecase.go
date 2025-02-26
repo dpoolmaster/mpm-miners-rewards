@@ -8,8 +8,8 @@ import (
 
 // MinerStorage получение данных майнеров (кошельков) и воркеров из удаленных справочников по gRPC
 type MinerStorage interface {
-	//CreateWallet(ctx context.Context, wallet entity.Wallet) (int64, error)
-	//CreateWorker(ctx context.Context, worker entity.Worker) (int64, error)
+	CreateWallet(ctx context.Context, wallet entity.Wallet) (int64, error)
+	CreateWorker(ctx context.Context, worker entity.Worker) (int64, error)
 	GetWalletIDByName(ctx context.Context, wallet string, coinID int64, rewardMethod string) (int64, error) // 0 - если не найден
 	GetWorkerIDByName(ctx context.Context, worker string, coinID int64, rewardMethod string) (int64, error) // 0 - если не найден
 }
@@ -35,18 +35,24 @@ type CoinCache interface {
 	GetCoinIDByName(coin string) (int64, error)        // получение кода монеты из кэша по буквенному коду (ALPH, KAS и т.д.)
 }
 
-type RewardUseCase struct {
-	minerStorage MinerStorage // персистентная база (Postgresql)
-	coinStorage  CoinStorage  // персистентная база (Postgresql)
-	minerCache   MinerCache   // кэш в оперативной памяти для майнеров
-	coinCache    CoinCache    // кэш в оперативной памяти для монет
+type RewardStorage interface {
+	InsertBlock(ctx context.Context, block entity.Block) (err error)
 }
 
-func NewRewardUseCase(m MinerStorage, c CoinStorage, mc MinerCache, cc CoinCache) *RewardUseCase {
+type RewardUseCase struct {
+	rewardStorage RewardStorage
+	minerStorage  MinerStorage // персистентная база (Postgresql)
+	coinStorage   CoinStorage  // персистентная база (Postgresql)
+	minerCache    MinerCache   // кэш в оперативной памяти для майнеров
+	coinCache     CoinCache    // кэш в оперативной памяти для монет
+}
+
+func NewRewardUseCase(r RewardStorage, m MinerStorage, c CoinStorage, mc MinerCache, cc CoinCache) *RewardUseCase {
 	return &RewardUseCase{
-		minerStorage: m,
-		coinStorage:  c,
-		minerCache:   mc,
-		coinCache:    cc,
+		rewardStorage: r,
+		minerStorage:  m,
+		coinStorage:   c,
+		minerCache:    mc,
+		coinCache:     cc,
 	}
 }

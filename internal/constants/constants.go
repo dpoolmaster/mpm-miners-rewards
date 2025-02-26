@@ -37,3 +37,11 @@ const (
 	RabbitBlockConfirm       = "block_confirm"
 	RabbitWorkerBlockRewards = "worker_block_rewards"
 )
+
+// Transactional Outbox
+const (
+	OutboxBlock     = "block"
+	StatusPending   = "PENDING"
+	StatusProcessed = "PROCESSED"
+	StatusFailed    = "FAILED"
+)

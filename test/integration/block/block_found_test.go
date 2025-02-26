@@ -9,6 +9,7 @@ import (
 
 	"github.com/dnsoftware/mpm-miners-processor/pkg/certmanager"
 	jwtauth "github.com/dnsoftware/mpm-miners-processor/pkg/jwt"
+	"github.com/dnsoftware/mpm-shares-processor/pkg/logger"
 	"github.com/dnsoftware/mpm-shares-processor/pkg/utils"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,10 +21,17 @@ import (
 	"github.com/dnsoftware/mpm-miners-rewards/internal/adapter/rabbitmq/producer"
 	"github.com/dnsoftware/mpm-miners-rewards/internal/adapter/ristretto"
 	"github.com/dnsoftware/mpm-miners-rewards/internal/constants"
+	"github.com/dnsoftware/mpm-miners-rewards/internal/infrastructure/postgres"
 	"github.com/dnsoftware/mpm-miners-rewards/internal/usecase/block"
 )
 
 func TestBlockFound(t *testing.T) {
+	filePath, err := logger.GetLoggerMainLogPath()
+	if err != nil {
+		panic("Bad logger init: " + err.Error())
+	}
+	logger.InitLogger(logger.LogLevelDebug, filePath)
+
 	urls := "amqp://guest:guest@localhost:5671/,amqp://guest:guest@localhost:5672/,amqp://guest:guest@localhost:5673/"
 	queName := "block_found_test"
 
@@ -38,8 +46,8 @@ func TestBlockFound(t *testing.T) {
 	if err != nil {
 		log.Fatalf("GetProjectRoot failed: %s", err.Error())
 	}
-	configFile := basePath + "/config.yaml"
-	envFile := basePath + "/.env_example"
+	configFile := basePath + "/config_test.yaml"
+	envFile := basePath + "/.env"
 
 	cfg, err := config.New(configFile, envFile)
 
@@ -74,7 +82,11 @@ func TestBlockFound(t *testing.T) {
 	minerStorage, err := pb.NewMinerStorage(conn)
 	require.NoError(t, err)
 
-	usecase := block.NewRewardUseCase(minerStorage, coinStorage, cacheMiner, cacheCoin)
+	// Подключение к Postgresql
+	rewardStorage, err := postgres.NewRewardStorage(cfg.Postgres.DSN)
+	require.NoError(t, err)
+
+	usecase := block.NewRewardUseCase(rewardStorage, minerStorage, coinStorage, cacheMiner, cacheCoin)
 
 	var wg sync.WaitGroup
 
@@ -100,4 +112,5 @@ func TestBlockFound(t *testing.T) {
 	}()
 
 	wg.Wait()
+
 }

@@ -18,7 +18,7 @@ func NewPublisher(urls string) (*Publisher, error) {
 
 	rabbitURLs := strings.Split(urls, ",")
 
-	conn, err := connectRabbitMQ(rabbitURLs)
+	conn, err := ConnectRabbitMQ(rabbitURLs)
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +35,7 @@ func NewPublisher(urls string) (*Publisher, error) {
 	}, nil
 }
 
-func connectRabbitMQ(urls []string) (*amqp091.Connection, error) {
+func ConnectRabbitMQ(urls []string) (*amqp091.Connection, error) {
 	for _, url := range urls {
 		conn, err := amqp091.Dial(url)
 		if err == nil {

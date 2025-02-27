@@ -9,7 +9,7 @@ import (
 
 	"github.com/dnsoftware/mpm-miners-rewards/internal/constants"
 	"github.com/dnsoftware/mpm-miners-rewards/internal/entity"
-	"github.com/dnsoftware/mpm-miners-rewards/internal/infrastructure"
+	"github.com/dnsoftware/mpm-miners-rewards/internal/infrastructure/outbox"
 )
 
 type RewardStorage struct {
@@ -70,7 +70,7 @@ func (r *RewardStorage) InsertBlock(ctx context.Context, block entity.Block) (er
 		return err
 	}
 
-	outbox := infrastructure.TxOutbox{
+	outbox := outbox.TxOutbox{
 		AggregateID:   block.ID,
 		AggregateType: constants.OutboxBlock,
 		EventType:     constants.RabbitPendingBlocks,

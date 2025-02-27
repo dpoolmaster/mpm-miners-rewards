@@ -4,11 +4,12 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/dnsoftware/mpm-shares-processor/pkg/logger"
 	"github.com/rabbitmq/amqp091-go"
 )
 
 type BlockProcessor interface {
-	BlockProcess(blockData string)
+	BlockProcess(blockData string) error
 }
 
 // Consumer - структура подписчика
@@ -23,7 +24,7 @@ type Consumer struct {
 func NewConsumer(urls, queueName string, blockProcessor BlockProcessor) (*Consumer, error) {
 	rabbitURLs := strings.Split(urls, ",")
 
-	conn, err := connectRabbitMQ(rabbitURLs)
+	conn, err := ConnectRabbitMQ(rabbitURLs)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +44,7 @@ func NewConsumer(urls, queueName string, blockProcessor BlockProcessor) (*Consum
 	}, nil
 }
 
-func connectRabbitMQ(urls []string) (*amqp091.Connection, error) {
+func ConnectRabbitMQ(urls []string) (*amqp091.Connection, error) {
 	for _, url := range urls {
 		conn, err := amqp091.Dial(url)
 		if err == nil {
@@ -60,7 +61,7 @@ func (c *Consumer) ConsumeMessages() error {
 	msgs, err := c.channel.Consume(
 		c.queue,
 		"",
-		true,  // Auto-ack (авто-подтверждение)
+		false, // Auto-ack (авто-подтверждение)
 		false, // Exclusive
 		false, // No-local
 		false, // No-wait
@@ -73,7 +74,17 @@ func (c *Consumer) ConsumeMessages() error {
 	// Обработка сообщений в горутине
 	go func() {
 		for msg := range msgs {
-			c.BlockProcessor.BlockProcess(string(msg.Body))
+			errConsume := c.BlockProcessor.BlockProcess(string(msg.Body))
+			if errConsume != nil {
+				logger.Log().Error(errConsume.Error())
+				msg.Nack(false, true) // multiple=false (только это сообщение), requeue=true (вернуть в очередь)
+				continue
+			}
+
+			// Подтверждаем успешную обработку
+			if errAck := msg.Ack(false); errAck != nil {
+				logger.Log().Error("Ошибка подтверждения ack: " + errAck.Error())
+			}
 		}
 	}()
 

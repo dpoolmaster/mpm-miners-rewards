@@ -40,8 +40,9 @@ const (
 
 // Transactional Outbox
 const (
-	OutboxBlock     = "block"
-	StatusPending   = "PENDING"
-	StatusProcessed = "PROCESSED"
-	StatusFailed    = "FAILED"
+	OutboxBlock      = "block"
+	StatusPending    = "PENDING"
+	StatusProcessing = "PROCESSING"
+	StatusProcessed  = "PROCESSED"
+	StatusFailed     = "FAILED"
 )

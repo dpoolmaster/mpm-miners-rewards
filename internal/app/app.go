@@ -59,6 +59,11 @@ func Run(ctx context.Context, cfg config.Config) (err error) {
 		log.Fatalf("NewServiceDiscovery error: %s", err.Error())
 	}
 
+	err = sd.RegisterService(cfg.App.AppID+":"+constants.ApiBaseUrlRest, cfg.ApiBaseUrls.Rest)
+	if err != nil {
+		log.Fatalf("Rest service register error: %s", err.Error())
+	}
+
 	sd.WaitDependencies(cfg.App.Dependencies)
 	cfg.App.ServiceDiscoveryList, err = sd.DiscoverAllServices()
 	if err != nil {
